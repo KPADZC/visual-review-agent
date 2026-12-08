@@ -60,7 +60,7 @@ open -e .env
 python -m streamlit run app.py
 ```
 
-浏览器打开 `http://localhost:8501`。上传一张图片，填写用途与目标用户后，点击“开始审核”。点击时才会发送 OpenAI 请求并产生 API 用量费用。
+浏览器打开 `http://localhost:8501`。上传一张图片，填写用途与目标用户后，点击“开始审核”。点击时才会向配置的 API 服务发送请求并产生相应 API 用量费用。
 
 停止应用：在终端按 `Control+C`。下次使用时，在项目文件夹打开终端并执行：
 
@@ -71,13 +71,29 @@ python -m streamlit run app.py
 
 修改 `.env` 后需要重启应用。默认只监听本机地址，供个人本地使用；部署为共享应用前需要另行配置访问控制。
 
+## 使用 CloseAI
+
+如果你使用的是 `platform.closeai-asia.com`，在本地 `.env` 中设置：
+
+```dotenv
+OPENAI_API_KEY=replace-with-your-own-key
+OPENAI_BASE_URL=https://api.openai-proxy.org/v1
+OPENAI_MODEL=gpt-6.2-sol
+```
+
+把密钥占位符替换为 CloseAI 的模型调用 API 密钥，模型名称需为你的 CloseAI 账号支持图片输入和 Responses API 的模型。默认模型能否使用仍需通过实际请求验证。
+
+此处的 `OPENAI_` 是配置变量名称；连接 CloseAI 时，密钥应来自 CloseAI。后台登录页面网址不填入 `OPENAI_BASE_URL`。接口地址需要保留 `/v1` 后缀，见 [CloseAI 接口文档](https://doc.closeai-asia.com/tutorial/api/openai.html)。
+
+保存后重启应用，侧栏会显示“当前 API 服务：CloseAI”。本应用会把图片、简报与请求凭据发送给配置的 API 服务；使用第三方服务时，其转发和数据处理遵循该服务的政策。
+
 ## 模型与数据处理
 
 - 默认模型：`gpt-6.2-sol`。可在 `.env` 的 `OPENAI_MODEL` 或页面侧栏中更改为账号有权限使用、支持图片输入和 Responses API 的模型。当前账号权限需由实际请求验证。
-- 使用 OpenAI 官方 Python SDK 和 Responses API，按 Base64 图片输入方式发送图像，设置 `store=False`。
+- 使用 OpenAI 官方 Python SDK 和 Responses API 协议，按 Base64 图片输入方式发送图像，设置 `store=False`。`OPENAI_BASE_URL` 决定实际服务地址，未设置时默认 OpenAI 官方接口。地址需使用 HTTPS，且不含账号密码、查询参数或片段。
 - 图片先校正方向、移除元数据，透明区域合成白底，长边缩至最多 2400 像素；页面显示的就是送审图片。
 - 本应用不主动将上传图片或报告写入磁盘或数据库；报告保存在当前 Streamlit 会话。`store=False` 不等同于承诺 API 零数据留存，服务端数据处理遵循 OpenAI 的政策。
-- API 密钥只从运行环境、`.env` 或 Streamlit Secrets 读取。`.gitignore` 已忽略本地密钥文件。
+- API 密钥和接口地址从运行环境、`.env` 或 Streamlit Secrets 读取。`.gitignore` 已忽略本地密钥文件。
 - 不自动重试 API 请求；出错后由用户决定是否重试。
 
 ## 常见问题
@@ -93,6 +109,7 @@ python -m streamlit run app.py
 
 - `app.py`：上传、表单、错误提示与报告下载。
 - `review.py`：图片处理与 OpenAI 请求。
+- `api_config.py`：接口地址校验与服务名称识别。
 - `review_prompt.txt`：两种模式共用的审核标准，可按自己的审美经验迭代。
 - `.env.example`：无真实密钥的配置示例。
 - `tests/`：图片处理、模拟 API 与页面启动检查。
